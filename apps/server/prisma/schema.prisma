@@ -1,0 +1,40 @@
+// Postgres schema for CoAgent-Studio. Wire up with `PrismaAgentStore`
+// (see src/store/agentStore.ts) to persist agents and their edit history.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Agent {
+  id           String     @id @default(cuid())
+  name         String
+  instructions String
+  tone         Json
+  rules        Rule[]
+  revisions    Revision[]
+  updatedAt    DateTime   @updatedAt
+  createdAt    DateTime   @default(now())
+}
+
+model Rule {
+  id      String @id @default(cuid())
+  text    String
+  order   Int    @default(0)
+  agent   Agent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agentId String
+}
+
+// Every save appends a revision so the editor can show version history.
+model Revision {
+  id        String   @id @default(cuid())
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agentId   String
+  snapshot  Json
+  author    String
+  createdAt DateTime @default(now())
+}
